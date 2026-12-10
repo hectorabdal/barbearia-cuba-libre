@@ -11,6 +11,11 @@ create table if not exists public.enxoval_estado (
 
 alter table public.enxoval_estado enable row level security;
 
+-- acesso pela API só para usuários logados (funciona mesmo com
+-- "Grant API access to new tables automatically" desmarcado)
+revoke all on public.enxoval_estado from anon;
+grant select, insert, update on public.enxoval_estado to authenticated;
+
 drop policy if exists "dono le" on public.enxoval_estado;
 drop policy if exists "dono insere" on public.enxoval_estado;
 drop policy if exists "dono atualiza" on public.enxoval_estado;

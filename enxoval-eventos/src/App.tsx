@@ -5,6 +5,9 @@ import Historico from "./telas/Historico";
 import Painel from "./telas/Painel";
 import Receber from "./telas/Receber";
 import Enviar from "./telas/Enviar";
+import { Carregando, EscolhaInicial, Login } from "./telas/Conta";
+import { IndicadorSync } from "./components/IndicadorSync";
+import { useDados } from "./store";
 
 export type Aba = "painel" | "enviar" | "receber" | "historico" | "acervo";
 export type Navegar = (aba: Aba) => void;
@@ -50,16 +53,18 @@ export default function App() {
     return () => clearTimeout(t);
   }, [aviso]);
 
+  const { nuvem } = useDados();
+  const liberado = nuvem.fase === "local" || nuvem.fase === "pronto";
   const atual = ABAS.find((a) => a.id === aba)!;
 
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-teal-700 pt-[env(safe-area-inset-top)] text-white shadow">
         <div className="mx-auto flex h-14 max-w-xl items-center gap-6 px-4 md:max-w-6xl">
-          <h1 className="text-lg font-bold md:hidden">{atual.titulo}</h1>
+          <h1 className="text-lg font-bold md:hidden">{liberado ? atual.titulo : "Enxoval de Eventos"}</h1>
           <h1 className="hidden shrink-0 text-lg font-bold md:block">Enxoval de Eventos</h1>
           {/* no computador a navegação fica no topo */}
-          <nav className="hidden h-full items-stretch gap-1 md:flex">
+          <nav className={`hidden h-full items-stretch gap-1 ${liberado ? "md:flex" : ""}`}>
             {ABAS.map(({ id, rotulo, Icone }) => (
               <button
                 key={id}
@@ -75,15 +80,21 @@ export default function App() {
               </button>
             ))}
           </nav>
+          <div className="ml-auto">
+            <IndicadorSync claro />
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-xl px-4 pb-44 pt-4 md:max-w-6xl md:px-6 md:pb-32 md:pt-6">
-        {aba === "painel" && <Painel navegar={navegar} />}
-        {aba === "enviar" && <Enviar navegar={navegar} avisar={avisar} />}
-        {aba === "receber" && <Receber navegar={navegar} avisar={avisar} />}
-        {aba === "historico" && <Historico avisar={avisar} />}
-        {aba === "acervo" && <Acervo avisar={avisar} />}
+        {nuvem.fase === "carregando" && <Carregando />}
+        {nuvem.fase === "login" && <Login />}
+        {nuvem.fase === "escolha" && <EscolhaInicial />}
+        {liberado && aba === "painel" && <Painel navegar={navegar} />}
+        {liberado && aba === "enviar" && <Enviar navegar={navegar} avisar={avisar} />}
+        {liberado && aba === "receber" && <Receber navegar={navegar} avisar={avisar} />}
+        {liberado && aba === "historico" && <Historico avisar={avisar} />}
+        {liberado && aba === "acervo" && <Acervo avisar={avisar} />}
       </main>
 
       {aviso && (
@@ -99,7 +110,7 @@ export default function App() {
         </div>
       )}
 
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white md:hidden">
+      <nav className={`pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white md:hidden ${liberado ? "" : "hidden"}`}>
         <div className="mx-auto grid h-[4.5rem] max-w-xl grid-cols-5">
           {ABAS.map(({ id, rotulo, Icone }) => {
             const ativa = id === aba;

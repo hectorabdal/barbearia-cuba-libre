@@ -6,7 +6,7 @@ import { useDados } from "../store";
 import { agruparItens } from "./Painel";
 
 export default function Enviar({ navegar, avisar }: { navegar: Navegar; avisar: Avisar }) {
-  const { estado, saldos, executar } = useDados();
+  const { estado, saldos, executar, ocupado } = useDados();
   const [data, setData] = useState(hojeISO);
   const [obs, setObs] = useState("");
   const [qtd, setQtd] = useState<Record<string, number>>({});
@@ -14,13 +14,13 @@ export default function Enviar({ navegar, avisar }: { navegar: Navegar; avisar: 
   const itens = estado.itens.filter((i) => i.ativo);
   const total = Object.values(qtd).reduce((s, n) => s + n, 0);
 
-  const confirmar = () => {
+  const confirmar = async () => {
     const resumo = itens
       .filter((i) => qtd[i.id] > 0)
       .map((i) => `• ${qtd[i.id]} × ${i.nome}`)
       .join("\n");
     if (!confirm(`Registrar envio em ${formatarData(data)}?\n\n${resumo}`)) return;
-    const r = executar((e) => registrarEnvio(e, data, obs, qtd));
+    const r = await executar((e) => registrarEnvio(e, data, obs, qtd));
     if (!r.ok) return avisar(r.erro, "erro");
     avisar(`Envio registrado: ${total} peça${total === 1 ? "" : "s"} na lavanderia.`);
     navegar("painel");
@@ -71,9 +71,9 @@ export default function Enviar({ navegar, avisar }: { navegar: Navegar; avisar: 
       </div>
 
       <BarraConfirmar
-        texto={total ? `Registrar envio · ${total} peça${total === 1 ? "" : "s"}` : "Selecione as peças"}
+        texto={ocupado ? "Salvando…" : total ? `Registrar envio · ${total} peça${total === 1 ? "" : "s"}` : "Selecione as peças"}
         onClick={confirmar}
-        desabilitado={!total || !data}
+        desabilitado={!total || !data || ocupado}
       />
     </div>
   );

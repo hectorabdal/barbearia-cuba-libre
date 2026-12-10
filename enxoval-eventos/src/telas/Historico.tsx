@@ -35,9 +35,9 @@ export default function Historico({ avisar }: { avisar: Avisar }) {
     .filter((m) => !itemId || m.linhas.some((l) => l.itemId === itemId))
     .sort((a, b) => b.data.localeCompare(a.data) || b.criadoEm.localeCompare(a.criadoEm));
 
-  const desfazer = (m: Movimento) => {
+  const desfazer = async (m: Movimento) => {
     if (!confirm(`Desfazer este ${INFO[m.tipo].rotulo.toLowerCase()} de ${formatarData(m.data)}? Os saldos voltam ao que eram antes.`)) return;
-    const r = executar((e) => desfazerMovimento(e, m.id));
+    const r = await executar((e) => desfazerMovimento(e, m.id));
     avisar(r.ok ? "Lançamento desfeito." : r.erro, r.ok ? "ok" : "erro");
   };
 

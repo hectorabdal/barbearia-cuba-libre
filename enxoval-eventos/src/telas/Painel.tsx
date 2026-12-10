@@ -14,7 +14,7 @@ export function agruparItens(itens: Item[]) {
 }
 
 export default function Painel({ navegar }: { navegar: Navegar }) {
-  const { estado, saldos } = useDados();
+  const { estado, saldos, nuvem } = useDados();
   const itens = estado.itens.filter((i) => i.ativo);
   const abertas = remessasAbertas(estado);
   const nomes = Object.fromEntries(estado.itens.map((i) => [i.id, i.nome]));
@@ -24,7 +24,11 @@ export default function Painel({ navegar }: { navegar: Navegar }) {
   const diasSemBackup = estado.ultimoBackup
     ? Math.floor((Date.now() - new Date(estado.ultimoBackup).getTime()) / 86_400_000)
     : null;
-  const lembrarBackup = estado.movimentos.length > 0 && (diasSemBackup === null || diasSemBackup >= 7);
+  // com a nuvem o backup em arquivo é só garantia extra, então o lembrete é mais espaçado
+  const limite = nuvem.ativa ? 30 : 7;
+  const lembrarBackup =
+    estado.movimentos.length > 0 &&
+    (diasSemBackup === null ? !nuvem.ativa || estado.movimentos.length >= 30 : diasSemBackup >= limite);
 
   return (
     <div className="md:grid md:grid-cols-[1fr_22rem] md:items-start md:gap-6">

@@ -1,4 +1,5 @@
-import { Download, Eye, EyeOff, Pencil, Plus, RotateCcw, Share2, Upload } from "lucide-react";
+import { Download, Eye, EyeOff, LogOut, Pencil, Plus, RefreshCw, RotateCcw, Share2, Upload } from "lucide-react";
+import { IndicadorSync } from "../components/IndicadorSync";
 import { useRef, useState } from "react";
 import type { Avisar } from "../App";
 import { Cartao, Contador, TituloSecao } from "../components/ui";
@@ -15,6 +16,7 @@ import {
   lerBackup,
   type Item,
 } from "../dados";
+import { baixarBackup } from "../baixar";
 import { useDados } from "../store";
 
 const campo =
@@ -54,6 +56,8 @@ export default function Acervo({ avisar }: { avisar: Avisar }) {
       </div>
 
       <aside className="md:sticky md:top-20">
+        <TituloSecao>Sincronização</TituloSecao>
+        <Sincronizacao />
         <TituloSecao>Backup dos dados</TituloSecao>
         <Backup avisar={avisar} />
       </aside>
@@ -78,23 +82,23 @@ function LinhaItem({ item, grupos, avisar }: { item: Item; grupos: string[]; avi
     setModo(m);
   };
 
-  const salvarTotal = () => {
-    const r = executar((e) => ajustarTotal(e, item.id, novoTotal, motivo));
+  const salvarTotal = async () => {
+    const r = await executar((e) => ajustarTotal(e, item.id, novoTotal, motivo));
     if (!r.ok) return avisar(r.erro, "erro");
     avisar(`${item.nome}: total ajustado para ${novoTotal}.`);
     setModo("ver");
   };
 
-  const salvarNome = () => {
-    const r = executar((e) => editarItem(e, item.id, nome, grupo));
+  const salvarNome = async () => {
+    const r = await executar((e) => editarItem(e, item.id, nome, grupo));
     if (!r.ok) return avisar(r.erro, "erro");
     avisar("Item atualizado.");
     setModo("ver");
   };
 
-  const ocultar = () => {
+  const ocultar = async () => {
     if (item.ativo && !confirm(`Ocultar “${item.nome}”? Ele some das telas, mas o histórico é mantido.`)) return;
-    const r = executar((e) => alternarAtivo(e, item.id));
+    const r = await executar((e) => alternarAtivo(e, item.id));
     avisar(r.ok ? (item.ativo ? "Item ocultado." : "Item reativado.") : r.erro, r.ok ? "ok" : "erro");
   };
 
@@ -203,8 +207,8 @@ function NovoItem({ grupos, avisar }: { grupos: string[]; avisar: Avisar }) {
   const [grupo, setGrupo] = useState("");
   const [total, setTotal] = useState(0);
 
-  const salvar = () => {
-    const r = executar((e) => cadastrarItem(e, nome, grupo, total));
+  const salvar = async () => {
+    const r = await executar((e) => cadastrarItem(e, nome, grupo, total));
     if (!r.ok) return avisar(r.erro, "erro");
     avisar(`“${nome.trim()}” cadastrado.`);
     setNome("");
@@ -227,26 +231,55 @@ function NovoItem({ grupos, avisar }: { grupos: string[]; avisar: Avisar }) {
   );
 }
 
+function Sincronizacao() {
+  const { nuvem } = useDados();
+  if (!nuvem.ativa) {
+    return (
+      <Cartao>
+        <p className="text-sm text-slate-600">
+          <strong>Modo local:</strong> sem sincronização entre aparelhos. Para usar no celular e no computador ao mesmo
+          tempo, configure o Supabase (veja o README do projeto).
+        </p>
+      </Cartao>
+    );
+  }
+  const sair = async () => {
+    if (!confirm("Sair da conta neste aparelho? Os dados continuam salvos na nuvem.")) return;
+    await nuvem.sair();
+  };
+  return (
+    <Cartao className="space-y-2">
+      <IndicadorSync detalhado />
+      <p className="text-sm text-slate-600">
+        Conta: <strong>{nuvem.email}</strong>
+      </p>
+      <p className="text-xs text-slate-500">
+        Use esta mesma conta no celular e no computador. O que for registrado em um aparece no outro em segundos.
+      </p>
+      <div className="flex gap-2">
+        <button type="button" onClick={() => nuvem.recarregar()} className={`${botaoSec} flex flex-1 items-center justify-center gap-2`}>
+          <RefreshCw className="size-4" /> Atualizar
+        </button>
+        <button type="button" onClick={sair} className={`${botaoSec} flex flex-1 items-center justify-center gap-2`}>
+          <LogOut className="size-4" /> Sair
+        </button>
+      </div>
+    </Cartao>
+  );
+}
+
 function Backup({ avisar }: { avisar: Avisar }) {
-  const { estado, substituir } = useDados();
+  const { estado, substituir, executar, nuvem } = useDados();
   const arquivo = useRef<HTMLInputElement>(null);
 
   const nomeArquivo = () => `enxoval-backup-${hojeISO()}.json`;
 
-  const marcarBackup = () => substituir({ ...estado, ultimoBackup: new Date().toISOString() });
+  // só atualiza a data do último backup, sem mexer no resto (que pode ter mudado em outro aparelho)
+  const marcarBackup = () => executar((e) => ({ ...e, ultimoBackup: new Date().toISOString() }));
 
   const exportar = () => {
-    const estadoMarcado = { ...estado, ultimoBackup: new Date().toISOString() };
-    const blob = new Blob([gerarBackup(estadoMarcado)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nomeArquivo();
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    substituir(estadoMarcado);
+    baixarBackup({ ...estado, ultimoBackup: new Date().toISOString() });
+    marcarBackup();
     avisar("Backup exportado. Guarde o arquivo em local seguro.");
   };
 
@@ -281,10 +314,12 @@ function Backup({ avisar }: { avisar: Avisar }) {
         `Importar “${f.name}”?\n\n` +
         `• ${novo.itens.length} itens\n• ${movs} movimentações\n` +
         (ultimo ? `• Último lançamento: ${formatarDataHora(ultimo.criadoEm)}\n` : "") +
-        `\nOs dados atuais DESTE aparelho serão substituídos.`;
+        (nuvem.ativa
+          ? `\nOs dados atuais serão substituídos NOS DOIS APARELHOS.`
+          : `\nOs dados atuais DESTE aparelho serão substituídos.`);
       if (!confirm(msg)) return;
-      substituir(novo);
-      avisar("Backup importado com sucesso.");
+      const r = await substituir(novo);
+      avisar(r.ok ? "Backup importado com sucesso." : r.erro, r.ok ? "ok" : "erro");
     } catch (e) {
       avisar((e as Error).message, "erro");
     } finally {
@@ -292,18 +327,24 @@ function Backup({ avisar }: { avisar: Avisar }) {
     }
   };
 
-  const restaurar = () => {
+  const restaurar = async () => {
     if (!confirm("Apagar TODOS os registros e voltar ao acervo inicial?")) return;
     if (!confirm("Tem certeza? Recomendo exportar um backup antes. Esta ação não pode ser desfeita.")) return;
-    substituir(estadoInicial());
-    avisar("Dados reiniciados.");
+    const r = await substituir(estadoInicial());
+    avisar(r.ok ? "Dados reiniciados." : r.erro, r.ok ? "ok" : "erro");
   };
 
   return (
     <Cartao className="space-y-2">
       <p className="text-sm text-slate-600">
-        Os dados ficam salvos <strong>somente neste navegador</strong>. Exporte com frequência e use o arquivo para passar
-        os registros entre o celular e o computador.
+        {nuvem.ativa ? (
+          <>Os dados já ficam guardados na nuvem. O backup em arquivo é uma garantia extra: exporte de vez em quando.</>
+        ) : (
+          <>
+            Os dados ficam salvos <strong>somente neste navegador</strong>. Exporte com frequência e use o arquivo para
+            passar os registros entre o celular e o computador.
+          </>
+        )}
       </p>
       <p className="text-sm font-semibold text-slate-700">
         Último backup: {estado.ultimoBackup ? formatarDataHora(estado.ultimoBackup) : "nunca"}

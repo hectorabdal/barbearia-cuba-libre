@@ -7,7 +7,7 @@ import { useDados } from "../store";
 import { agruparItens } from "./Painel";
 
 export default function Receber({ navegar, avisar }: { navegar: Navegar; avisar: Avisar }) {
-  const { estado, saldos, executar } = useDados();
+  const { estado, saldos, executar, ocupado } = useDados();
   const [data, setData] = useState(hojeISO);
   const [obs, setObs] = useState("");
   const [qtd, setQtd] = useState<Record<string, number>>({});
@@ -35,13 +35,13 @@ export default function Receber({ navegar, avisar }: { navegar: Navegar; avisar:
   const tudo = Object.fromEntries(itens.map((i) => [i.id, saldos[i.id].lavanderia]));
   const estaTudo = itens.every((i) => qtd[i.id] === saldos[i.id].lavanderia);
 
-  const confirmar = () => {
+  const confirmar = async () => {
     const resumo = itens
       .filter((i) => qtd[i.id] > 0)
       .map((i) => `• ${qtd[i.id]} × ${i.nome}`)
       .join("\n");
     if (!confirm(`Registrar recebimento em ${formatarData(data)}?\n\n${resumo}`)) return;
-    const r = executar((e) => registrarRecebimento(e, data, obs, qtd));
+    const r = await executar((e) => registrarRecebimento(e, data, obs, qtd));
     if (!r.ok) return avisar(r.erro, "erro");
     avisar(`Recebimento registrado: ${total} peça${total === 1 ? "" : "s"} de volta ao estoque.`);
     navegar("painel");
@@ -113,9 +113,9 @@ export default function Receber({ navegar, avisar }: { navegar: Navegar; avisar:
 
       <BarraConfirmar
         cor="indigo"
-        texto={total ? `Registrar recebimento · ${total} peça${total === 1 ? "" : "s"}` : "Informe o que voltou"}
+        texto={ocupado ? "Salvando…" : total ? `Registrar recebimento · ${total} peça${total === 1 ? "" : "s"}` : "Informe o que voltou"}
         onClick={confirmar}
-        desabilitado={!total || !data}
+        desabilitado={!total || !data || ocupado}
       />
     </div>
   );

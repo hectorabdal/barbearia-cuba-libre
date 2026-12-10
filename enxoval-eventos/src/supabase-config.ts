@@ -10,7 +10,7 @@
 // ============================================================================
 
 const URL_DO_PROJETO = "https://isxeadgysfcsnuglvkwg.supabase.co";
-const CHAVE_PUBLICA = ""; // ex.: "sb_publishable_..." ou "eyJhbGciOi..."
+const CHAVE_PUBLICA = "sb_publishable_mEFH5dUwdi6pAvRUAb-d-Q_YpARF-fY";
 
 // (alternativa para quem prefere variáveis de ambiente: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
 export const SUPABASE_URL = URL_DO_PROJETO || import.meta.env.VITE_SUPABASE_URL || "";

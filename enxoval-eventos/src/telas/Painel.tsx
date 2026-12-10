@@ -78,7 +78,7 @@ export default function Painel({ navegar }: { navegar: Navegar }) {
         {agruparItens(itens).map(([grupo, lista]) => (
           <section key={grupo} className="mt-4">
             <TituloSecao>{grupo}</TituloSecao>
-            <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
               {lista.map((item) => {
                 const s = saldos[item.id];
                 const pct = s.total ? (s.disponivel / s.total) * 100 : 0;
@@ -166,7 +166,7 @@ function Numero({ rotulo, valor, cor }: { rotulo: string; valor: number; cor: st
   return (
     <div>
       <p className={`text-2xl font-extrabold tabular-nums ${cor}`}>{valor}</p>
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{rotulo}</p>
+      <p className="text-[10px] font-semibold uppercase text-slate-500">{rotulo}</p>
     </div>
   );
 }

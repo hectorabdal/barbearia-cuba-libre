@@ -23,7 +23,7 @@ export function IndicadorSync({ detalhado = false, claro = false }: { detalhado?
     return (
       <span title={info.texto} aria-label={info.texto} className={`flex items-center gap-1.5 text-xs font-semibold ${info.cor}`}>
         <Icone className={`size-5 ${nuvem.sync === "salvando" ? "animate-spin" : ""}`} />
-        <span className="hidden sm:inline">{nuvem.sync === "ok" ? "Sincronizado" : nuvem.sync === "salvando" ? "Sincronizando" : "Offline"}</span>
+        <span className="hidden sm:inline md:hidden xl:inline">{nuvem.sync === "ok" ? "Sincronizado" : nuvem.sync === "salvando" ? "Sincronizando" : "Offline"}</span>
       </span>
     );
   }

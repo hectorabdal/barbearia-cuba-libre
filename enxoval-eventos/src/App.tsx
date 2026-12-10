@@ -60,7 +60,7 @@ export default function App() {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-30 bg-teal-700 pt-[env(safe-area-inset-top)] text-white shadow">
-        <div className="mx-auto flex h-14 max-w-xl items-center gap-6 px-4 md:max-w-6xl">
+        <div className="mx-auto flex h-14 max-w-xl items-center gap-6 px-4 md:max-w-6xl md:gap-3 lg:gap-6">
           <h1 className="text-lg font-bold md:hidden">{liberado ? atual.titulo : "Enxoval de Eventos"}</h1>
           <h1 className="hidden shrink-0 text-lg font-bold md:block">Enxoval de Eventos</h1>
           {/* no computador a navegação fica no topo */}
@@ -71,7 +71,7 @@ export default function App() {
                 type="button"
                 onClick={() => navegar(id)}
                 aria-current={id === aba ? "page" : undefined}
-                className={`flex items-center gap-2 border-b-4 px-3 text-sm font-semibold ${
+                className={`flex items-center gap-2 border-b-4 px-2 text-sm font-semibold lg:px-3 ${
                   id === aba ? "border-white text-white" : "border-transparent text-teal-100 hover:text-white"
                 }`}
               >

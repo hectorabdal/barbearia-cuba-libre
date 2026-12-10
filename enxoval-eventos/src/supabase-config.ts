@@ -9,7 +9,7 @@
 // Se deixar vazio, o app funciona só no modo local (sem sincronizar).
 // ============================================================================
 
-const URL_DO_PROJETO = ""; // ex.: "https://abcdefgh.supabase.co"
+const URL_DO_PROJETO = "https://isxeadgysfcsnuglvkwg.supabase.co";
 const CHAVE_PUBLICA = ""; // ex.: "sb_publishable_..." ou "eyJhbGciOi..."
 
 // (alternativa para quem prefere variáveis de ambiente: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
